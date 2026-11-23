@@ -73,9 +73,12 @@ def test_rolling_risk_logic():
     assert roll_range <= raw_range
 
 
-def test_streaming_service_handles_ml_error(test_app):
+def test_streaming_service_handles_ml_error(test_app, monkeypatch):
     """MLService error for a chunk → error frame sent, connection continues."""
     from app.services.ml_service import MLServiceError
+    import app.services.streaming_service as ss_module
+
+    monkeypatch.setattr(ss_module, "_webm_opus_to_wav_pcm", lambda b: b)
 
     original = test_app.state.ml_service._sync_analyze_bytes
     test_app.state.ml_service._sync_analyze_bytes = MagicMock(

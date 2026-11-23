@@ -37,6 +37,23 @@ logger = get_logger(__name__)
 # Uses ffmpeg subprocess (system dependency, no Python audio lib issues)
 
 
+def _find_ffmpeg() -> str:
+    import shutil
+    import os
+    from pathlib import Path
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    local_app_data = os.environ.get("LOCALAPPDATA", "")
+    if local_app_data:
+        winget_pkgs = Path(local_app_data) / "Microsoft" / "WinGet" / "Packages"
+        if winget_pkgs.is_dir():
+            candidates = list(winget_pkgs.glob("**/bin/ffmpeg.exe")) or list(winget_pkgs.glob("**/ffmpeg.exe"))
+            if candidates:
+                return str(candidates[0])
+    return "ffmpeg"
+
+
 def _webm_opus_to_wav_pcm(webm_bytes: bytes) -> bytes:
     """
     Convert an accumulated WebM/Opus stream (browser MediaRecorder) to 16kHz mono WAV PCM bytes.
@@ -46,14 +63,14 @@ def _webm_opus_to_wav_pcm(webm_bytes: bytes) -> bytes:
     self-describing and fail to decode on their own. So callers must accumulate the full
     stream and pass the complete buffer here each time.
 
-    Uses ffmpeg subprocess (requires ffmpeg in PATH).
+    Uses ffmpeg subprocess (requires ffmpeg in PATH or WinGet packages).
     Returns raw WAV bytes suitable for the ML pipeline.
     """
     import subprocess
 
     result = subprocess.run(
         [
-            "ffmpeg",
+            _find_ffmpeg(),
             "-y",
             "-i",
             "-",

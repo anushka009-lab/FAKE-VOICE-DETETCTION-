@@ -13,9 +13,22 @@ Model loading happens ONCE here — NEVER inside individual request handlers.
 """
 from __future__ import annotations
 
+import os
+import shutil
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncGenerator
+
+# Ensure FFmpeg from WinGet or local packages is available in PATH
+if not shutil.which("ffmpeg"):
+    _local_app = os.environ.get("LOCALAPPDATA", "")
+    if _local_app:
+        _winget = Path(_local_app) / "Microsoft" / "WinGet" / "Packages"
+        if _winget.is_dir():
+            _cands = list(_winget.glob("**/bin/ffmpeg.exe")) or list(_winget.glob("**/ffmpeg.exe"))
+            if _cands:
+                os.environ["PATH"] = str(_cands[0].parent) + os.pathsep + os.environ.get("PATH", "")
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError

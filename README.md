@@ -1,22 +1,21 @@
 <div align="center">
 
-<h1>VoxDetect</h1>
+<h1>Fake Voice Detection (VoxDetect)</h1>
 
 <p>
-  <b>Real-Time Voice-Cloning Detection &amp; Prevention for Telephone Impersonation Attacks.</b><br />
-  A full-stack platform that listens to a live phone call, fuses a Wav2Vec2 deepfake
-  classifier with prosody, voiceprint and call-context signals, and raises a 0–100 risk
-  score in real time.
+  <b>Real-Time Voice-Cloning &amp; Deepfake Audio Detection for Impersonation Attack Prevention.</b><br />
+  A full-stack AI platform that listens to live audio streams and phone calls, fuses a fine-tuned Wav2Vec2-XLSR deepfake
+  classifier with prosody analysis, voiceprint verification, and call-context flags to calculate a 0–100 risk score in real time.
 </p>
 
 <br />
 
-[![Python](https://img.shields.io/badge/Python-3.10-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org)
+[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Transformers-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org)
-[![Google Colab](https://img.shields.io/badge/Google%20Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com)
+[![React](https://img.shields.io/badge/React-18%2F19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
 
 </div>
@@ -27,16 +26,13 @@
 
 - [The Problem](#the-problem)
 - [What VoxDetect Does](#what-voxdetect-does)
-- [Models We Use](#models-we-use)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [System Architecture](#system-architecture)
-- [Data Flow](#data-flow)
+- [Multi-Signal Architecture](#multi-signal-architecture)
 - [Project Structure](#project-structure)
+- [Quickstart Guide](#quickstart-guide)
 - [API Reference](#api-reference)
-- [Getting Started](#getting-started)
+- [Running the Test Suite](#running-the-test-suite)
 - [Evaluation &amp; Metrics](#evaluation--metrics)
-- [Security](#security)
+- [Security &amp; Privacy](#security)
 
 ---
 
@@ -44,43 +40,36 @@
 
 ```
 .
-├── ml-core/                          # P1 — ML core (built, importable)
+├── backend/                          # FastAPI Backend & WebSocket Streaming
+│   ├── app/
+│   │   ├── api/v1/                   # Endpoints: /analyze-call, /stream, /enroll, /health, /alerts
+│   │   ├── core/                     # App settings, logging, CORS configuration
+│   │   ├── db/                       # SQLite metadata & risk logging (zero raw audio persisted)
+│   │   ├── middleware/               # Centralized error handling
+│   │   ├── models/                   # Pydantic schemas
+│   │   ├── rules/                    # Organization-specific risk thresholds (Bank, Enterprise, Gov)
+│   │   └── services/                 # MLService, StreamingService, OrganizationService
+│   ├── config/                       # Preset organization profile configurations
+│   ├── tests/                        # 40-test integration and unit test suite
+│   ├── requirements.txt              # Backend runtime dependencies
+│   └── requirements-dev.txt          # Pytest and development tools
+├── frontend/web/                     # React 19 + TypeScript + Vite Dashboard
 │   ├── src/
-│   │   ├── detect.py                 # DetectionEngine — the API the backend imports
-│   │   ├── audio_utils.py            # load/preprocess/chunk audio → 16kHz mono
-│   │   ├── voiceprint.py             # speaker embedding (ECAPA-TDNN) + cosine match
-│   │   ├── prosody.py                # pitch/pause/speaking-rate anomaly scoring
-│   │   ├── evaluate.py               # ACC/FPR/FNR/ROC-AUC + precision/recall/F1 harness
-│   │   ├── validate.py               # first-run sanity check (label mapping + scores)
-│   │   └── results_tracking.py       # source-of-truth ablation_results.csv writer
-│   ├── scripts/
-│   │   ├── finetune_head.py          # fine-tune the classification head (keep backbone)
-│   │   ├── prepare_garystafford.py   # open-license backup dataset (Track A)
-│   │   ├── upload_dataset.py         # local audio → verified Drive archive
-│   │   └── organize_dataset.py       # archive → session-local test_data
-│   ├── notebooks/
-│   │   ├── sprint0_setup_validation.ipynb   # setup + validate model sanity
-│   │   ├── sprint1_baseline_english.ipynb   # English baseline
-│   │   ├── sprint2_hindi_test.ipynb         # Hindi / multilingual test
-│   │   ├── sprint3_finetune_head.ipynb      # fine-tune the HEAD
-│   │   ├── clone_voice_xtts.ipynb           # build cloned clips free (Coqui XTTS-v2)
-│   │   └── live_demo.ipynb                  # live demo: mic real voice + clone clip
-│   ├── test_data/                    # real/ + cloned/ clips (gitignored; on Drive)
-│   ├── requirements.txt
-│   └── README.md
-├── app/                              # P2 — FastAPI backend (per sprint plan)
-│   ├── main.py                       # /analyze-call, /stream (WebSocket), /enroll, /health
-│   ├── models/                       # Pydantic request/response schemas
-│   ├── rules/                        # P5 rule engine + org config profiles
-│   ├── db/                           # SQLite evidence log (scores + metadata, no audio)
-│   └── tests/
-├── web/                              # P3 — React dashboard (per sprint plan)
+│   │   ├── components/               # RiskGauge, LiveCallMonitor, SignalBreakdown, TopBar
+│   │   ├── pages/                    # Live Monitor, File Upload, Alerts, Settings
+│   │   └── services/                 # Axios API and WebSocket client
+│   ├── package.json
+│   └── vite.config.ts
+├── ml-core/                          # ML Core & Model Evaluation
 │   ├── src/
-│   │   ├── components/               # risk gauge, org selector, alert toasts, history
-│   │   └── pages/                    # live-call screen, org settings, audit log
-│   └── package.json
-├── docker-compose.yml                # one-command full stack (P2 + web + model service)
-├── AGILE_SPRINTS.md                  # 6-person sprint plan / roles
+│   │   ├── detect.py                 # DetectionEngine — unified model interface
+│   │   ├── audio_utils.py            # Audio loading, preprocessing, 16kHz resampling
+│   │   ├── voiceprint.py             # ECAPA-TDNN / Resemblyzer speaker embeddings
+│   │   ├── prosody.py                # PYIN pitch variance, pause duration, speaking rate
+│   │   ├── evaluate.py               # Accuracy, FPR, FNR, ROC-AUC, Precision, Recall, F1
+│   │   └── validate.py               # Model sanity check & label mapping
+│   ├── notebooks/                    # Colab training & validation experiments
+│   └── scripts/                      # Head fine-tuning and dataset processing
 └── README.md
 ```
 
@@ -372,50 +361,70 @@ Every call returns: `{risk_score (0–100), band (low|medium|high), models, sign
 
 ---
 
-<h3 style="display:inline-flex;align-items:center;gap:8px;font-size:22px;margin:8px 0;"><img src="images/icons/start.svg" width="22" height="22" style="vertical-align:middle;"/>&nbsp; Getting Started</h3>
+<h3 style="display:inline-flex;align-items:center;gap:8px;font-size:22px;margin:8px 0;"><img src="images/icons/start.svg" width="22" height="22" style="vertical-align:middle;"/>&nbsp; Quickstart Guide</h3>
 
-**Prerequisites**
-- Python 3.10+, PyTorch 2.0+, `transformers`, `librosa`, `soundfile`
-- Google account for Colab (the heavy GPU runs happen there)
-- `ffmpeg` for audio conversion
+#### 1. Prerequisites
+- **Python**: 3.10 or newer (tested with Python 3.13)
+- **Node.js**: v18 or newer
+- **FFmpeg**: Required for decoding browser MediaRecorder WebM/Opus audio chunks:
+  - *Windows*: `winget install Gyan.FFmpeg`
+  - *macOS*: `brew install ffmpeg`
+  - *Linux*: `sudo apt install ffmpeg`
 
-**Run the detection core (no GPU server needed):**
+---
 
+#### 2. Backend Setup
 ```bash
-pip install -r ml-core/requirements.txt
-cd ml-core/src
-python detect.py path/to/clip.wav
-# -> {'risk_score': ..., 'band': ..., 'signals': {...}}
+# Navigate to backend directory
+cd backend
+
+# Create and activate virtual environment
+python -m venv .venv
+
+# On Windows:
+.\.venv\Scripts\activate
+# On macOS/Linux:
+# source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt -r requirements-dev.txt
+pip install torch torchaudio transformers librosa scipy huggingface_hub
+pip install webrtcvad-wheels resemblyzer
+
+# Configure environment
+cp .env.example .env
+
+# Run the FastAPI server
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+- API Docs: `http://localhost:8000/docs`
+- Health check: `http://localhost:8000/v1/health`
 
-**Push the dataset to Drive once** (when clips change), so it persists across Colab
-sessions:
+---
 
+#### 3. Frontend Setup
 ```bash
-python3 ml-core/scripts/upload_dataset.py \
-    --root ml-core/test_data \
-    --upload-dir /content/drive/MyDrive/VoxDetect/ml-core/dataset
+# Navigate to web dashboard
+cd frontend/web
+
+# Install packages
+npm install
+
+# Start Vite development server
+npm run dev
 ```
+- Open dashboard: `http://localhost:5173/` (or `http://localhost:5174/` if 5173 is in use)
 
-**Fine-tune + evaluate (Colab)** — start with `notebooks/sprint0_setup_validation.ipynb`,
-then `sprint3_finetune_head.ipynb`:
+---
 
+#### 4. Running the Tests
 ```bash
-python3 scripts/finetune_head.py \
-    --data team \
-    --data-dir /content/VoxDetect_data \
-    --out-dir /content/drive/MyDrive/VoxDetect/ml-core/checkpoints/ft_head_v1 \
-    --epochs 5 --lr 1e-5 --augment --holdout speaker1 \
-    --results /content/drive/MyDrive/VoxDetect/ml-core/results/ablation_results.csv
+cd backend
+pytest -v
 ```
+All 40 unit and real-ML integration tests validate end-to-end inference, WebSocket streaming, rules, and privacy controls.
 
-**Run the full stack (deployment):**
-
-```bash
-docker-compose up          # FastAPI + model service + web dashboard
-```
-
-Then open the dashboard and hit `POST /analyze-call` or `WS /stream`.
+---
 
 ---
 

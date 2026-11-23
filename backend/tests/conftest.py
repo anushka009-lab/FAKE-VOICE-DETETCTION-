@@ -49,6 +49,7 @@ def make_mock_ml_service() -> MLService:
     svc = MagicMock(spec=MLService)
     svc.is_available = True
     svc.model_version = "mock-v0"
+    svc.model_source = "mock"
     svc._init_error = None
 
     # Async methods
