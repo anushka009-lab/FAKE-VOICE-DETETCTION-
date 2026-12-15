@@ -15,11 +15,47 @@ import type {
   FusionMask,
 } from '@/types';
 
-export const BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000';
+const DEFAULT_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000';
+const STORAGE_KEY = 'voxdetect_api_url';
+
+export function getApiBaseUrl(): string {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved && /^https?:\/\//i.test(saved.trim())) {
+      return saved.trim().replace(/\/+$/, '');
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_BASE_URL;
+}
+
+export function setApiBaseUrl(url: string | null): void {
+  try {
+    if (url && url.trim()) {
+      localStorage.setItem(STORAGE_KEY, url.trim().replace(/\/+$/, ''));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  apiClient.defaults.baseURL = getApiBaseUrl();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('voxdetect:api-url-changed'));
+  }
+}
+
+export const BASE_URL = getApiBaseUrl();
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
   timeout: 30000,
+});
+
+apiClient.interceptors.request.use((config) => {
+  config.baseURL = getApiBaseUrl();
+  return config;
 });
 
 // ── Error normalizer ─────────────────────────────────────────────────

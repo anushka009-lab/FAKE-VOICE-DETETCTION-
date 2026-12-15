@@ -4,7 +4,21 @@
  */
 import type { StreamMessage, StreamMetadata, StreamChunkResult } from '@/types';
 
-export const WS_BASE = (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:8000';
+const DEFAULT_WS_BASE = (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:8000';
+
+export function getWsBaseUrl(): string {
+  try {
+    const saved = localStorage.getItem('voxdetect_api_url');
+    if (saved && /^https?:\/\//i.test(saved.trim())) {
+      return saved.trim().replace(/\/+$/, '').replace(/^http/i, 'ws');
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_WS_BASE;
+}
+
+export const WS_BASE = getWsBaseUrl();
 
 export type WSEventHandlers = {
   onReady?: (connectionId: string) => void;
@@ -33,7 +47,7 @@ export class VoxDetectWebSocket {
     this._closed = false;
     this.handlers.onConnecting?.();
 
-    const url = `${WS_BASE}/v1/stream`;
+    const url = `${getWsBaseUrl()}/v1/stream`;
     this.ws = new WebSocket(url);
     this.ws.binaryType = 'arraybuffer';
 

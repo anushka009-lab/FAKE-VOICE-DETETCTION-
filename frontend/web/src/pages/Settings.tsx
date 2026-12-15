@@ -1,7 +1,7 @@
 /**
  * src/pages/Settings.tsx — Organization policies and system config
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { useOrganization } from '@/context/OrganizationContext';
 import { useHealthCheck } from '@/hooks/useHealthCheck';
 import { useSignalSettings } from '@/context/SignalSettingsContext';
@@ -9,8 +9,8 @@ import { ORG_CONFIGS, OrgType } from '@/types';
 import { Shield, Radio, Activity } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
 import type { SelectOption } from '@/components/ui/Select';
-import { BASE_URL } from '@/services/api';
-import { WS_BASE } from '@/services/websocket';
+import { getApiBaseUrl, setApiBaseUrl } from '@/services/api';
+import { getWsBaseUrl } from '@/services/websocket';
 
 const policyOptions: SelectOption[] = [
   { value: 'bank', label: 'Bank · Strict Financial' },
@@ -20,9 +20,12 @@ const policyOptions: SelectOption[] = [
 
 export function Settings() {
   const { org, setOrg } = useOrganization();
-  const { health, loading } = useHealthCheck();
+  const { health, loading, refresh } = useHealthCheck();
   const { fusion, setSignal } = useSignalSettings();
+  const [customUrl, setCustomUrl] = useState(getApiBaseUrl);
   const policy = ORG_CONFIGS[org];
+  const activeRestUrl = getApiBaseUrl();
+  const activeWsUrl = `${getWsBaseUrl()}/v1/stream`;
 
   const signalRows = [
     { key: 'model' as const, name: 'Deepfake Model', weight: '70%', desc: 'Wav2Vec2 acoustic artifacts', alwaysOn: true },
@@ -89,14 +92,48 @@ export function Settings() {
             <div>
               <span className="text-[rgb(var(--text-muted))] block mb-1">REST API</span>
               <div className="p-2.5 rounded-md bg-[var(--hover-bg)] font-mono text-[rgb(var(--text-secondary))] truncate">
-                {BASE_URL}
+                {activeRestUrl}
               </div>
             </div>
 
             <div>
               <span className="text-[rgb(var(--text-muted))] block mb-1">Live WebSocket</span>
               <div className="p-2.5 rounded-md bg-[var(--hover-bg)] font-mono text-[rgb(var(--text-secondary))] truncate">
-                {`${WS_BASE}/v1/stream`}
+                {activeWsUrl}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[rgb(var(--text-muted))] block mb-1">Override Backend URL</label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  placeholder="https://your-backend-url"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-md bg-[var(--hover-bg)] border border-[rgb(var(--border-subtle))] font-mono text-[rgb(var(--text-primary))] focus:outline-none focus:ring-1 focus:ring-[rgb(var(--accent))]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApiBaseUrl(customUrl);
+                    refresh();
+                  }}
+                  className="px-3 py-1.5 rounded-md bg-[rgb(var(--accent))] text-white font-medium hover:opacity-90"
+                >
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApiBaseUrl(null);
+                    setCustomUrl(getApiBaseUrl());
+                    refresh();
+                  }}
+                  className="px-2.5 py-1.5 rounded-md bg-[var(--hover-bg)] border border-[rgb(var(--border-subtle))] text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]"
+                >
+                  Reset
+                </button>
               </div>
             </div>
 

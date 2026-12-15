@@ -68,8 +68,13 @@ export function useHealthCheck(intervalMs = 30000) {
   useEffect(() => {
     check();
     intervalRef.current = setInterval(check, intervalMs);
+    const onUrlChange = () => {
+      check();
+    };
+    window.addEventListener('voxdetect:api-url-changed', onUrlChange);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
+      window.removeEventListener('voxdetect:api-url-changed', onUrlChange);
     };
   }, [check, intervalMs]);
 
