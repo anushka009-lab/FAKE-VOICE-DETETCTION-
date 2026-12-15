@@ -57,7 +57,7 @@ class Settings(BaseSettings):
     STREAM_DISARM_STREAK: int = 3
 
     # ── CORS ──────────────────────────────────────────────────────────────
-    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
+    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174,https://fake-voice-detetction.vercel.app"
 
     # ── Webhooks ──────────────────────────────────────────────────────────
     WEBHOOK_TIMEOUT_SECONDS: int = 5

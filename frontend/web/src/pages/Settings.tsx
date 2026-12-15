@@ -9,6 +9,8 @@ import { ORG_CONFIGS, OrgType } from '@/types';
 import { Shield, Radio, Activity } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
 import type { SelectOption } from '@/components/ui/Select';
+import { BASE_URL } from '@/services/api';
+import { WS_BASE } from '@/services/websocket';
 
 const policyOptions: SelectOption[] = [
   { value: 'bank', label: 'Bank · Strict Financial' },
@@ -87,14 +89,14 @@ export function Settings() {
             <div>
               <span className="text-[rgb(var(--text-muted))] block mb-1">REST API</span>
               <div className="p-2.5 rounded-md bg-[var(--hover-bg)] font-mono text-[rgb(var(--text-secondary))] truncate">
-                http://localhost:8000
+                {BASE_URL}
               </div>
             </div>
 
             <div>
               <span className="text-[rgb(var(--text-muted))] block mb-1">Live WebSocket</span>
               <div className="p-2.5 rounded-md bg-[var(--hover-bg)] font-mono text-[rgb(var(--text-secondary))] truncate">
-                ws://localhost:8000/ws/live
+                {`${WS_BASE}/v1/stream`}
               </div>
             </div>
 

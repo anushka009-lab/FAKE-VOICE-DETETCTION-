@@ -4,7 +4,7 @@
  */
 import type { StreamMessage, StreamMetadata, StreamChunkResult } from '@/types';
 
-const WS_BASE = (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:8000';
+export const WS_BASE = (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:8000';
 
 export type WSEventHandlers = {
   onReady?: (connectionId: string) => void;
